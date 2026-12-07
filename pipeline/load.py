@@ -1,3 +1,4 @@
+import json
 import os
 
 import pandas as pd
@@ -11,6 +12,18 @@ DATABASE_URL = os.getenv(
 )
 
 
+def execute(sql, rows):
+    if not rows:
+        return 0
+    conn = psycopg2.connect(DATABASE_URL)
+    try:
+        with conn, conn.cursor() as cur:
+            execute_values(cur, sql, rows)
+    finally:
+        conn.close()
+    return len(rows)
+
+
 def upsert_sql():
     columns = ", ".join(OUTPUT_COLUMNS)
     updates = ", ".join(f"{c} = EXCLUDED.{c}" for c in OUTPUT_COLUMNS[1:])
@@ -21,15 +34,21 @@ def upsert_sql():
     """
 
 
-def load_file(clean_path):
-    df = pd.read_csv(clean_path)
+def load_file(valid_path):
+    df = pd.read_csv(valid_path)
     df = df.astype(object).where(df.notna(), None)
     rows = list(df[OUTPUT_COLUMNS].itertuples(index=False, name=None))
+    return execute(upsert_sql(), rows)
 
-    conn = psycopg2.connect(DATABASE_URL)
-    try:
-        with conn, conn.cursor() as cur:
-            execute_values(cur, upsert_sql(), rows)
-    finally:
-        conn.close()
-    return len(rows)
+
+def load_rejected(rejected_path):
+    df = pd.read_csv(rejected_path, dtype=str, keep_default_na=False)
+    rows = [
+        (json.dumps(row.drop("reason").to_dict()), row["reason"])
+        for _, row in df.iterrows()
+    ]
+    sql = """
+        INSERT INTO rejected_readings (raw_data, reason) VALUES %s
+        ON CONFLICT DO NOTHING
+    """
+    return execute(sql, rows)

@@ -16,4 +16,12 @@ CREATE TABLE IF NOT EXISTS power_readings (
     loaded_at           TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS rejected_readings (
+    id           SERIAL PRIMARY KEY,
+    raw_data     JSONB NOT NULL,
+    reason       TEXT NOT NULL,
+    rejected_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (raw_data, reason)
+);
+
 ALTER DATABASE warehouse SET timezone TO 'Asia/Dhaka';

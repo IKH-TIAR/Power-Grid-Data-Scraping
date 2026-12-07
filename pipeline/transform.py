@@ -31,10 +31,10 @@ def transform(df):
 
     df["remarks"] = df["remarks"].replace("", None)
 
-    df = df.dropna(subset=["reading_time"])
     df = df.sort_values("scraped_at")
-    df = df.drop_duplicates("reading_time", keep="last")
-    return df.sort_values("reading_time")[OUTPUT_COLUMNS]
+    duplicate = df["reading_time"].notna() & df.duplicated("reading_time", keep="last")
+    df = df[~duplicate]
+    return df.sort_values("reading_time")[["date", "time"] + OUTPUT_COLUMNS]
 
 
 def transform_file(raw_path):

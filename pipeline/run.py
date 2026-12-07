@@ -1,7 +1,8 @@
 import argparse
 
 from pipeline.extract import save_raw, scrape
-from pipeline.load import load_file
+from pipeline.load import load_file, load_rejected
+from pipeline.quality import run_checks
 from pipeline.transform import transform_file
 
 
@@ -16,8 +17,9 @@ def main():
     clean_path = transform_file(raw_path)
     print(f"clean: {clean_path}")
 
-    count = load_file(clean_path)
-    print(f"loaded {count} rows")
+    valid_path, rejected_path = run_checks(clean_path)
+    print(f"rejected {load_rejected(rejected_path)} rows")
+    print(f"loaded {load_file(valid_path)} rows")
 
 
 if __name__ == "__main__":
