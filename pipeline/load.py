@@ -20,6 +20,16 @@ def execute(sql, rows):
     return len(rows)
 
 
+def get_watermark():
+    conn = psycopg2.connect(DATABASE_URL)
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT max(reading_time) FROM power_readings")
+            return cur.fetchone()[0]
+    finally:
+        conn.close()
+
+
 def upsert_sql():
     columns = ", ".join(OUTPUT_COLUMNS)
     updates = ", ".join(f"{c} = EXCLUDED.{c}" for c in OUTPUT_COLUMNS[1:])

@@ -1,7 +1,7 @@
 import csv
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import requests
 import urllib3
@@ -72,6 +72,33 @@ def scrape(first_page, last_page, delay=1.0):
     for page in range(first_page, last_page + 1):
         rows.extend(parse_page(fetch_page(session, page)))
         print(f"page {page}/{last_page}: {len(rows)} rows so far")
+        time.sleep(delay)
+    return rows
+
+
+def oldest_date(rows):
+    dates = []
+    for row in rows:
+        try:
+            dates.append(datetime.strptime(row[0], "%d-%m-%Y").date())
+        except ValueError:
+            pass
+    return min(dates) if dates else None
+
+
+def scrape_since(watermark, overlap_days=2, max_pages=50, delay=1.0):
+    # Re-scrape a few days before the watermark to pick up corrected values
+    stop_date = (watermark - timedelta(days=overlap_days)).date() if watermark else None
+    session = make_session()
+    rows = []
+    for page in range(1, max_pages + 1):
+        page_rows = parse_page(fetch_page(session, page))
+        rows.extend(page_rows)
+        print(f"page {page}: {len(rows)} rows so far")
+
+        oldest = oldest_date(page_rows)
+        if not page_rows or (stop_date and oldest and oldest < stop_date):
+            break
         time.sleep(delay)
     return rows
 

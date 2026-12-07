@@ -3,8 +3,6 @@ from datetime import timedelta
 import pendulum
 from airflow.sdk import dag, task
 
-PAGES_PER_RUN = 2
-
 
 @dag(
     schedule="@daily",
@@ -18,9 +16,12 @@ def power_grid_pipeline():
 
     @task
     def extract():
-        from pipeline.extract import save_raw, scrape
+        from pipeline.extract import save_raw, scrape_since
+        from pipeline.load import get_watermark
 
-        return save_raw(scrape(1, PAGES_PER_RUN))
+        watermark = get_watermark()
+        print(f"watermark: {watermark}")
+        return save_raw(scrape_since(watermark))
 
     @task
     def transform(raw_path):
