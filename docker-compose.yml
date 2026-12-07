@@ -1,3 +1,24 @@
+x-airflow: &airflow
+  image: apache/airflow:3.4.0
+  user: "${AIRFLOW_UID:-1000}:0"
+  environment:
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api-server:8080/execution/
+    AIRFLOW__API_AUTH__JWT_SECRET: local-dev-secret
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://pipeline:pipeline@postgres:5432/airflow
+    DATABASE_URL: postgresql://pipeline:pipeline@postgres:5432/warehouse
+    DATA_DIR: /opt/airflow/data
+    PYTHONPATH: /opt/airflow
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./pipeline:/opt/airflow/pipeline
+    - ./data:/opt/airflow/data
+  depends_on:
+    postgres:
+      condition: service_healthy
+
 services:
   postgres:
     image: postgres:17
@@ -8,8 +29,36 @@ services:
     ports:
       - "5433:5432"
     volumes:
-      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/01_init.sql
+      - ./sql/airflow_db.sql:/docker-entrypoint-initdb.d/02_airflow_db.sql
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "pipeline", "-d", "warehouse"]
+      interval: 5s
+      retries: 10
+
+  airflow-init:
+    <<: *airflow
+    command: db migrate
+
+  airflow-api-server:
+    <<: *airflow
+    command: api-server
+    ports:
+      - "8080:8080"
+    depends_on: &after-init
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow
+    command: scheduler
+    depends_on: *after-init
+
+  airflow-dag-processor:
+    <<: *airflow
+    command: dag-processor
+    depends_on: *after-init
 
 volumes:
   pgdata:

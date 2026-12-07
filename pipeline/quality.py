@@ -2,8 +2,10 @@ from pathlib import Path
 
 import pandas as pd
 
-VALID_DIR = Path("data/valid")
-REJECTED_DIR = Path("data/rejected")
+from pipeline.config import DATA_DIR
+
+VALID_DIR = DATA_DIR / "valid"
+REJECTED_DIR = DATA_DIR / "rejected"
 
 MAX_GENERATION_MW = 30000
 MAX_REJECTED_RATIO = 0.1

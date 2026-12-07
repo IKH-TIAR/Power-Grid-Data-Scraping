@@ -2,7 +2,9 @@ from pathlib import Path
 
 import pandas as pd
 
-CLEAN_DIR = Path("data/clean")
+from pipeline.config import DATA_DIR
+
+CLEAN_DIR = DATA_DIR / "clean"
 
 NUMERIC_COLUMNS = [
     "generation_mw", "gas_mw", "liquid_fuel_mw", "coal_mw", "hydro_mw",
@@ -44,4 +46,4 @@ def transform_file(raw_path):
     CLEAN_DIR.mkdir(parents=True, exist_ok=True)
     clean_path = CLEAN_DIR / Path(raw_path).name
     clean.to_csv(clean_path, index=False)
-    return clean_path
+    return str(clean_path)

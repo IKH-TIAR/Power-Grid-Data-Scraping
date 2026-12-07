@@ -1,15 +1,11 @@
 import json
-import os
 
 import pandas as pd
 import psycopg2
 from psycopg2.extras import execute_values
 
+from pipeline.config import DATABASE_URL
 from pipeline.transform import OUTPUT_COLUMNS
-
-DATABASE_URL = os.getenv(
-    "DATABASE_URL", "postgresql://pipeline:pipeline@localhost:5433/warehouse"
-)
 
 
 def execute(sql, rows):

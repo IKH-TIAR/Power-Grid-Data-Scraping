@@ -2,7 +2,6 @@ import csv
 import re
 import time
 from datetime import datetime
-from pathlib import Path
 
 import requests
 import urllib3
@@ -10,11 +9,13 @@ from bs4 import BeautifulSoup
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+from pipeline.config import DATA_DIR
+
 # The site's SSL certificate chain is incomplete, so verification fails
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 URL = "https://erp.powergrid.gov.bd/web/generations/view_generations"
-RAW_DIR = Path("data/raw")
+RAW_DIR = DATA_DIR / "raw"
 
 EXPECTED_HEADER = [
     "Date", "Time", "Generation(MW)", "Gas", "Liquid Fuel", "Coal", "Hydro",
@@ -85,7 +86,7 @@ def save_raw(rows, name=None):
         writer.writerow(COLUMNS + ["scraped_at"])
         for row in rows:
             writer.writerow(row + [scraped_at])
-    return path
+    return str(path)
 
 
 if __name__ == "__main__":
